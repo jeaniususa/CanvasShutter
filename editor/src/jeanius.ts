@@ -31,6 +31,7 @@ const TRUE_BLACK = 5;          // a channel this dark on the subject = shadows a
 const WORK_SIDE = 320;         // analysis size (long side, pixels)
 const WHITE_MIN_AREA = 0.01;   // white pixels on/around the subject must cover 1% of the photo
 const WHITE_MAX_CHROMA = 0.3;  // (max-min)/max of a "white" pixel: near-neutral, allowing a cast
+const WHITE_MAX_COOL = 10;     // a "white" pixel's blue may exceed its red by this much; bluer is sky or shade
 
 /** Mean over a (2r+1)² window, edges extended. */
 export function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Array {
@@ -156,13 +157,13 @@ export function detect(img: RGBAImage): Areas {
   const near = boxBlur(focalF, w, h, 3 * rad), ring = new Uint8Array(n);
   for (let i = 0; i < n; i++) ring[i] = near[i] > 0.02 && !focal[i] ? 1 : 0;
 
-  // 3. Should be white: bright, near-neutral, not blown, on or right around the subject.
+  // 3. Should be white: bright, near-neutral, not blown, not bluish (sky, shade), on or right around the subject.
   const mx = new Float32Array(n);
   for (let i = 0; i < n; i++) mx[i] = Math.max(R[i], G[i], B[i]);
   const bright60 = percentile(mx, 60), raw = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const m = mx[i], mn = Math.min(R[i], G[i], B[i]);
-    raw[i] = m > bright60 && (m - mn) / (m + 1e-6) < WHITE_MAX_CHROMA && m < 250 && m > 120 ? 1 : 0;
+    raw[i] = m > bright60 && (m - mn) / (m + 1e-6) < WHITE_MAX_CHROMA && m < 250 && m > 120 && B[i] <= R[i] + WHITE_MAX_COOL ? 1 : 0;
   }
   const rawB = boxBlur(raw, w, h, 1);
   let white: Uint8Array | null = new Uint8Array(n), count = 0;

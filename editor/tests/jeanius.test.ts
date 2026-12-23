@@ -47,6 +47,10 @@ describe('jeanius levels', () => {
     expect(Math.abs(r.b.white - 180)).toBeLessThanOrEqual(3);
     expect(r.why.join(' ')).toMatch(/should be white/);
   });
+  it('does not take a pale blue area, such as sky, as something that should be white', () => {
+    const r = jeaniusLevels(photo({ bg: [120, 125, 130], white: [190, 215, 235] }));     // pale blue under the face
+    expect(r.why.join(' ')).not.toMatch(/should be white/);
+  });
   it('leaves whites at 255 on an already-bright subject', () => {
     const img = photo({ bg: [90, 140, 60] });
     for (let i = 0; i < img.data.length; i += 4) {                                        // push the face's highlights to full
